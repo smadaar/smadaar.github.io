@@ -2,6 +2,8 @@
 
 Static, remote-friendly dashboard for Google Calendar, Google Tasks, BBC News headlines, and weather for CW12 4QF.
 
+The background uses a random wide photo from Lorem Picsum on each page load, with a dark overlay behind the text. Its photo endpoint works without an API key; the underlying photos are CC0. [Lorem Picsum](https://picsum.photos/)
+
 ## Enable Google Calendar and Tasks
 
 1. In Google Cloud Console, create or choose a project and enable **Google Calendar API** and **Google Tasks API**.

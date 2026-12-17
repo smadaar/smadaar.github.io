@@ -16,6 +16,9 @@ function updateDateTime() {
 updateDateTime();
 setInterval(updateDateTime, 30_000);
 
+// Random wide photo on each page load, with a strong overlay to keep TV text legible.
+document.documentElement.style.setProperty('--ambient-photo', `url("https://picsum.photos/1920/1080?random=${Date.now()}")`);
+
 function setStatus(selector, text) { $(selector).textContent = text; }
 function setBusy(button, busy, label = 'REFRESH') {
   button.disabled = busy;
@@ -322,9 +325,13 @@ setInterval(() => refreshAll({ automatic: true }), REFRESH_MS);
 document.addEventListener('keydown', (event) => {
   const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const direction = directions[event.key];
-  if (!direction || $('#settings-dialog').open) return;
-  const items = [...document.querySelectorAll('.focusable')].filter((item) => item.getClientRects().length > 0 && !item.disabled);
+  if (!direction) return;
   const current = document.activeElement;
+  // Let the D-pad operate the native calendar/task pickers while one is open.
+  if (current.tagName === 'SELECT') return;
+  const dialog = $('#settings-dialog');
+  const scope = dialog.open ? dialog : document;
+  const items = [...scope.querySelectorAll('.focusable')].filter((item) => item.getClientRects().length > 0 && !item.disabled);
   if (!items.includes(current)) { items[0]?.focus(); event.preventDefault(); return; }
   const currentRect = current.getBoundingClientRect();
   const x0 = currentRect.left + currentRect.width / 2;

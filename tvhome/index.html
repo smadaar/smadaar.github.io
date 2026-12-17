@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151c">
+  <title>Hearth — Home Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <main class="screen">
+    <header class="topbar">
+      <a class="brand focusable" href="#home" aria-label="Hearth home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>hearth<span class="brand-dot">.</span></span></a>
+      <nav class="top-nav" aria-label="Main navigation">
+        <a class="nav-link active focusable" href="#home">Home</a><a class="nav-link focusable" href="#calendar">Calendar</a><a class="nav-link focusable" href="#tasks">Tasks</a><a class="nav-link focusable" href="#news">BBC News</a>
+      </nav>
+      <div class="top-right"><div class="weather focusable compact-weather" tabindex="0" aria-label="Weather in Congleton" id="weather-card"><div class="weather-icon" id="weather-icon" aria-hidden="true">◌</div><div><strong id="weather-temp">--°</strong><span id="weather-description">Loading</span></div><span class="weather-location">CW12 4QF</span></div><div class="date-block"><span id="date">LOADING DATE</span><strong id="clock">--:--</strong></div>
+        <button class="refresh-button focusable" id="refresh-button" type="button" aria-label="Refresh calendar, tasks, news and weather"><span aria-hidden="true">↻</span> REFRESH</button>
+        <button class="icon-button focusable" id="settings-button" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6Z"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.3 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-1.8L8.1 10.8l1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h3l.3 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 1.8Z"/></svg></button>
+      </div>
+    </header>
+
+    <section class="dashboard" id="home" aria-label="Today's highlights">
+      <article class="card calendar-card" id="calendar">
+        <div class="card-heading"><div><span class="section-kicker">YOUR GOOGLE CALENDARS</span><h2>Today’s plans</h2></div><span class="calendar-icon" aria-hidden="true">▦</span></div>
+        <div class="control-row"><label class="sr-only" for="calendar-select">Choose a calendar</label><select id="calendar-select" class="data-select focusable" aria-label="Choose a calendar" disabled><option>Connect Google to choose</option></select><button class="connect-button focusable" id="google-connect" type="button">Connect Google</button></div>
+        <div class="event-list" id="event-list" aria-live="polite"><div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar’s events will show here.</span></div></div>
+        <div class="card-bottom"><span class="small-note" id="calendar-status">Calendar data stays in this browser</span><a href="https://calendar.google.com" target="_blank" rel="noreferrer" class="text-link focusable">Open Google Calendar <span>↗</span></a></div>
+      </article>
+
+      <article class="card tasks-card" id="tasks">
+        <div class="card-heading"><div><span class="section-kicker">GOOGLE TASKS</span><h2>Your task list</h2></div><span class="task-icon" aria-hidden="true">✓</span></div>
+        <div class="control-row"><label class="sr-only" for="tasklist-select">Choose a task list</label><select id="tasklist-select" class="data-select focusable" aria-label="Choose a task list" disabled><option>Connect Google to choose</option></select></div>
+        <div class="task-list" id="task-list" aria-live="polite"><div class="empty-state"><span class="empty-icon">✓</span><strong>Your tasks, at a glance</strong><span>Connect Google to load a task list.</span></div></div>
+        <div class="card-bottom"><span class="small-note" id="task-status">Read-only view</span><a href="https://tasks.google.com" target="_blank" rel="noreferrer" class="text-link focusable">Open Google Tasks <span>↗</span></a></div>
+      </article>
+
+      <article class="card news-card" id="news">
+        <div class="card-heading"><div><span class="section-kicker">LATEST HEADLINES</span><h2>BBC News</h2></div><span class="bbc-mark" aria-label="BBC">BBC</span></div>
+        <div class="news-list" id="news-list" aria-live="polite"><div class="empty-state"><span class="empty-icon">◉</span><strong>News will appear here</strong><span>Headlines refresh every 15 minutes.</span></div></div>
+        <div class="card-bottom"><span class="small-note" id="news-status">BBC top stories</span><a href="https://www.bbc.co.uk/news" target="_blank" rel="noreferrer" class="text-link focusable">Open BBC News <span>↗</span></a></div>
+      </article>
+    </section>
+
+    <footer class="footer"><span><span class="footer-mark">h.</span> A calmer way to stay in the loop.</span><span class="remote-hint"><kbd>←</kbd><kbd>→</kbd> TO EXPLORE <i></i> <kbd>OK</kbd> TO OPEN</span></footer>
+  </main>
+
+  <dialog id="settings-dialog" class="settings-dialog">
+    <form method="dialog" class="settings-form" id="settings-form">
+      <div class="dialog-heading"><div><span class="section-kicker">ONE-TIME SETUP</span><h2>Google connection</h2></div><button class="dialog-close focusable" value="cancel" aria-label="Close settings">×</button></div>
+      <p class="settings-intro">Add your Google OAuth web client ID. It is a public identifier, not a password. Your access token is saved only in this browser.</p>
+      <label for="client-id-input">OAuth 2.0 Client ID</label><input id="client-id-input" type="text" autocomplete="off" placeholder="000000000000-abc123.apps.googleusercontent.com" class="settings-input focusable">
+      <p class="settings-help">In Google Cloud, enable Calendar API and Tasks API, configure the OAuth consent screen, then add this site’s exact origin under Authorized JavaScript origins.</p>
+      <div class="settings-actions"><button class="secondary-button focusable" id="disconnect-button" type="button">Forget saved connection</button><button class="primary-button focusable" id="save-settings" type="button">Save client ID</button></div>
+      <p class="settings-feedback" id="settings-feedback" role="status"></p>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

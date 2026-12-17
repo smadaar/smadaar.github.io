@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nomination Whist — Score Sheet</title>
+  <style>
+    :root { color-scheme: light; --ink:#17221c; --muted:#5d695f; --line:#aeb9af; --accent:#315c45; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#edf0eb; color:var(--ink); font:14px/1.35 Arial, sans-serif; }
+    .page { width:min(1100px, calc(100% - 32px)); margin:24px auto; padding:28px; background:#fff; box-shadow:0 8px 30px #17221c18; }
+    h1 { margin:0; font-size:26px; letter-spacing:-.03em; }
+    .sub { margin:4px 0 20px; color:var(--muted); }
+    .meta { display:flex; gap:28px; margin:0 0 15px; }
+    .write-line { flex:1; border-bottom:1px solid var(--line); min-height:25px; color:var(--muted); font-size:12px; }
+    .write-line span { padding-right:8px; }
+    .controls { display:flex; align-items:center; gap:10px; margin:0 0 12px; color:var(--muted); font-size:12px; }
+    .controls select, button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:7px 10px; color:var(--ink); font:inherit; }
+    button { cursor:pointer; font-weight:700; }
+    .hint { margin-left:auto; }
+    table { width:100%; table-layout:fixed; border-collapse:collapse; }
+    th, td { border:1px solid var(--line); text-align:center; padding:4px 3px; }
+    thead th { height:43px; background:#edf3ee; color:var(--accent); font-size:12px; }
+    thead th:first-child { width:65px; }
+    thead th:nth-child(2) { width:92px; }
+    thead th span { display:block; }
+    thead th small { font-weight:400; color:var(--muted); }
+    tbody th { background:#f7f8f6; font-size:11px; font-weight:600; }
+    tbody td { height:49px; }
+    .entry { display:flex; height:100%; min-height:38px; flex-direction:column; justify-content:space-between; }
+    .entry input { min-width:0; width:100%; height:17px; border:0; border-bottom:1px dotted #d1d8d1; outline:0; text-align:center; background:transparent; font:12px Arial,sans-serif; }
+    .entry input:focus { border-bottom:1px solid var(--accent); }
+    .entry small { color:#78837a; font-size:8px; letter-spacing:.02em; }
+    .totals th, .totals td { height:34px; background:#edf3ee; font-weight:700; }
+    .foot { display:flex; justify-content:space-between; margin-top:10px; color:var(--muted); font-size:10px; }
+    @media print {
+      @page { size:landscape; margin:10mm; }
+      body { background:#fff; font-size:11px; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .page { width:auto; margin:0; padding:0; box-shadow:none; }
+      .controls { display:none; }
+      h1 { font-size:22px; }
+      .sub { margin-bottom:14px; }
+      tbody td { height:43px; }
+      .entry { min-height:33px; }
+      .entry input { font-size:11px; }
+    }
+    @media(max-width:700px) {
+      .page { width:100%; margin:0; padding:16px; overflow-x:auto; }
+      table { min-width:790px; }
+      .meta { gap:14px; }
+      .hint { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>Nomination Whist</h1>
+    <p class="sub">Round-by-round score sheet</p>
+    <div class="meta">
+      <div class="write-line"><span>Date</span></div>
+      <div class="write-line"><span>Dealer / notes</span></div>
+    </div>
+    <div class="controls">
+      <label for="player-count">Players</label>
+      <select id="player-count"><option>4</option><option>5</option><option>6</option><option>7</option><option selected>8</option></select>
+      <button type="button" id="print-button">Print score sheet</button>
+      <span class="hint">Write bid and tricks taken in each round; record score below.</span>
+    </div>
+    <table aria-label="Nomination Whist score sheet">
+      <thead><tr id="players-head"><th>Hand<br><small>cards</small></th><th>Trump</th></tr></thead>
+      <tbody id="rounds"></tbody>
+      <tfoot><tr class="totals" id="totals"><th>Total</th></tr></tfoot>
+    </table>
+    <div class="foot"><span>Round entry: bid / tricks taken / score</span><span>House scoring rules: ______________________________</span></div>
+  </main>
+  <script>
+    const count = document.getElementById('player-count');
+    const head = document.getElementById('players-head');
+    const rounds = document.getElementById('rounds');
+    const totals = document.getElementById('totals');
+    function draw() {
+      const players = Number(count.value);
+      const maxHand = Math.min(13, Math.floor(52 / players));
+      const handSizes = Array.from({length:maxHand}, (_,i)=>maxHand-i).concat(Array.from({length:maxHand},(_,i)=>i+1));
+      const trumps = ['♥','♣','♦','♠','N','B','♥','♣','♦','♠','B','N','♥','♣','♦','♠'];
+      head.innerHTML = '<th>Hand<br><small>cards</small></th><th>Trump</th>' + Array.from({length:players},(_,i)=>`<th><span>Player ${i+1}</span><small>Name: __________</small></th>`).join('');
+      rounds.innerHTML = handSizes.map((size,i)=>`<tr><th>Round ${i+1}<br><small>${size} ${size===1?'card':'cards'}</small></th><td>${trumps[i]}</td>${Array.from({length:players},()=>'<td><div class="entry"><input aria-label="Bid" inputmode="numeric"><input aria-label="Tricks taken" inputmode="numeric"><input aria-label="Round score" inputmode="numeric"><small>bid · took · score</small></div></td>').join('')}</tr>`).join('');
+      totals.innerHTML = '<th>Total</th><td></td>' + Array.from({length:players},()=>'<td></td>').join('');
+    }
+    count.addEventListener('change', draw);
+    document.getElementById('print-button').addEventListener('click',()=>window.print());
+    draw();
+  </script>
+</body>
+</html>

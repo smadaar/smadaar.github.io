@@ -168,16 +168,8 @@ function calendarRange() {
 function formatEventDate(event) {
   return event.start.date ? new Date(`${event.start.date}T00:00:00`) : new Date(event.start.dateTime);
 }
-function formatDayHeading(date) {
-  const today = localDayStart(new Date()).valueOf();
-  const dateValue = localDayStart(date).valueOf();
-  if (today === dateValue) return 'TODAY';
-  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-  if (localDayStart(tomorrow).valueOf() === dateValue) return 'TOMORROW';
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }).format(date).toUpperCase();
-}
 function eventMarkup(event, compact = false) {
-  const location = event.location || (event.organizer?.displayName ? `With ${event.organizer.displayName}` : '');
+  const location = event.location || '';
   return `<div class="planner-event${compact ? ' compact' : ''}"><span class="planner-event-time">${htmlEscape(formatTime(event))}</span><div class="planner-event-copy"><strong>${htmlEscape(event.summary || 'Busy')}</strong>${location && !compact ? `<span>${htmlEscape(location)}</span>` : ''}</div></div>`;
 }
 function renderWeek(events, range) {
@@ -193,7 +185,8 @@ function renderWeek(events, range) {
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(range.start); date.setDate(date.getDate() + index);
     const items = eventsByDay.get(dateKey(date)) || [];
-    return `<section class="week-day"><header><strong>${htmlEscape(formatDayHeading(date))}</strong><span>${htmlEscape(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date))}</span></header><div class="week-day-events">${items.length ? items.map((event) => eventMarkup(event)).join('') : '<span class="no-day-events">No plans</span>'}</div></section>`;
+    const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(date).toUpperCase();
+    return `<section class="week-day"><header><strong>${htmlEscape(weekday)}</strong><span>${htmlEscape(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date))}</span></header><div class="week-day-events">${items.length ? items.map((event) => eventMarkup(event)).join('') : '<span class="no-day-events">No plans</span>'}</div></section>`;
   }).join('');
   return `<div class="week-planner">${days}</div>`;
 }

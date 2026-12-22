@@ -18,6 +18,6 @@ The page does not contain a client secret. It saves the public client ID, access
 
 ## Refresh behavior
 
-The selected Google calendar takes two thirds of the dashboard width; Google Tasks takes the remaining third. The calendar has a weekly agenda and a monthly grid. Select a day in the month grid to open its week. The task panel shows all open tasks in the selected list. Weather loads when the page opens, on the **Refresh** button, and every 15 minutes. Calendar and tasks refresh on the same cadence while the Google token remains valid. Use the D-pad up/down while either list is focused to scroll. After the Google token expires, choose **Connect Google** to authorize a fresh token.
+The selected Google calendar takes two thirds of the dashboard width; Google Tasks takes the remaining third. The calendar has a weekly planner in four columns (Monday to Thursday on the first row, Friday to Sunday below) and a monthly grid. Select a day in the month grid to open its week. The task panel shows all open tasks in the selected list. Weather loads when the page opens, on the **Refresh** button, and every 15 minutes. Calendar and tasks refresh on the same cadence while the Google token remains valid. Use the D-pad up/down while either list is focused to scroll. After the Google token expires, choose **Connect Google** to authorize a fresh token.
 
 Weather coordinates are looked up from the UK postcode on first load and cached in this browser; weather data is provided by Open-Meteo.

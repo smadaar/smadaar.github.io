@@ -105,8 +105,26 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
 .event-list:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 .task-list:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 .task-check{display:grid;place-items:center;color:#152019;font-size:13px;font-weight:800}
-.task-item.completed .task-check{background:var(--mint);border-color:var(--mint)}
-.task-item.completed .task-copy strong{text-decoration:line-through;color:#a1aca5}
-.task-item.completed .task-copy span{color:#7f8a83}
 @media(max-width:1000px){.dashboard{grid-template-columns:1fr 1fr}.calendar-card,.tasks-card{grid-column:span 2;min-height:370px}}
 @media(max-width:650px){.dashboard{grid-template-columns:1fr}.calendar-card,.tasks-card{grid-column:auto;min-height:330px}.event-time{min-width:78px}.event-item{min-height:80px}}
+
+.dashboard{gap:14px;margin-top:18px}
+.card{padding:22px 24px}
+.card h2{font-size:30px}
+.section-kicker{font-size:13px}
+.control-row{margin:12px 0 6px;min-height:42px}
+.event-item{min-height:73px;padding:10px 1px;gap:13px}
+.event-time{min-width:100px;gap:3px}
+.event-time .event-day{font-size:12px}
+.event-time strong{font-size:20px}
+.event-details h3{font-size:21px;margin-bottom:3px}
+.event-details p{font-size:15px}
+.task-item{min-height:60px;padding:9px 2px;gap:10px}
+.task-copy strong{font-size:20px}
+.task-copy span{font-size:15px}
+.card-bottom{padding-top:10px}
+.calendar-card .card-bottom,.tasks-card .card-bottom{margin-top:8px}
+.footer{padding-top:15px}
+@media(min-width:1500px){.dashboard{gap:16px;margin-top:22px}.card{padding:25px 27px}.event-item{min-height:76px}.task-item{min-height:64px}}
+@media(max-width:1000px){.card h2{font-size:27px}.event-details h3{font-size:19px}.task-copy strong{font-size:18px}}
+@media(max-width:650px){.card{padding:18px}.card h2{font-size:24px}.section-kicker{font-size:10px}.event-item{min-height:66px;padding:8px 1px;gap:10px}.event-time{min-width:76px}.event-time .event-day{font-size:10px}.event-time strong{font-size:17px}.event-details h3{font-size:17px}.event-details p{font-size:13px}.task-item{min-height:54px;padding:7px 2px}.task-copy strong{font-size:17px}.task-copy span{font-size:13px}}

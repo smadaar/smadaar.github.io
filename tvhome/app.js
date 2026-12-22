@@ -170,15 +170,14 @@ function renderEvents(events) {
 }
 function renderTasks(tasks) {
   const list = $('#task-list');
-  const visibleTasks = tasks.filter((task) => !task.deleted);
+  const visibleTasks = tasks.filter((task) => task.status !== 'completed' && !task.deleted);
   if (!visibleTasks.length) {
-    list.innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>No tasks in this list</strong><span>Add tasks in Google Tasks and refresh to see them here.</span></div>';
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>No open tasks</strong><span>You’re all caught up on this list.</span></div>';
     return;
   }
   list.innerHTML = visibleTasks.map((task) => {
     const due = task.due ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(task.due)) : '';
-    const completed = task.status === 'completed';
-    return `<div class="task-item${completed ? ' completed' : ''}"><span class="task-check" aria-hidden="true">${completed ? '✓' : ''}</span><div class="task-copy"><strong>${htmlEscape(task.title || 'Untitled task')}</strong>${due ? `<span>Due ${htmlEscape(due)}</span>` : ''}</div></div>`;
+    return `<div class="task-item"><span class="task-check" aria-hidden="true"></span><div class="task-copy"><strong>${htmlEscape(task.title || 'Untitled task')}</strong>${due ? `<span>Due ${htmlEscape(due)}</span>` : ''}</div></div>`;
   }).join('');
 }
 
@@ -215,7 +214,7 @@ async function loadTasks() {
   const tasks = [];
   let pageToken = '';
   do {
-    const params = new URLSearchParams({ maxResults: '100', showCompleted: 'true', showHidden: 'true' });
+    const params = new URLSearchParams({ maxResults: '100', showCompleted: 'false', showHidden: 'false' });
     if (pageToken) params.set('pageToken', pageToken);
     const data = await googleApi(`tasks/v1/lists/${encodeURIComponent(listId)}/tasks?${params}`);
     tasks.push(...(data.items || []));

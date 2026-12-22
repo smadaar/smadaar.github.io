@@ -7,6 +7,8 @@ const SLIDESHOW_MS = 5 * 60 * 1000;
 let calendars = [];
 let taskLists = [];
 let tokenClient;
+let calendarView = localStorage.getItem('hearth.calendar.view') === 'month' ? 'month' : 'week';
+let calendarCursor = new Date();
 let lastUpdated = { weather: null };
 let idleTimeout;
 let slideshowInterval;
@@ -145,28 +147,99 @@ function formatTime(event) {
   if (event.start.date) return 'ALL DAY';
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(event.start.dateTime));
 }
-function formatEventDay(event) {
-  const eventDate = event.start.date ? new Date(`${event.start.date}T00:00:00`) : new Date(event.start.dateTime);
-  const date = new Date(eventDate); date.setHours(0, 0, 0, 0);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-  if (date.valueOf() === today.valueOf()) return 'TODAY';
-  if (date.valueOf() === tomorrow.valueOf()) return 'TOMORROW';
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(eventDate).toUpperCase();
+function localDayStart(date) { const result = new Date(date); result.setHours(0, 0, 0, 0); return result; }
+function dateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+function calendarRange() {
+  if (calendarView === 'week') {
+    const start = localDayStart(calendarCursor);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    return { start, end };
+  }
+  const first = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
+  const start = new Date(first); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const last = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 0);
+  const end = new Date(start);
+  while (end <= last) end.setDate(end.getDate() + 7);
+  return { start, end };
+}
+function formatEventDate(event) {
+  return event.start.date ? new Date(`${event.start.date}T00:00:00`) : new Date(event.start.dateTime);
+}
+function formatDayHeading(date) {
+  const today = localDayStart(new Date()).valueOf();
+  const dateValue = localDayStart(date).valueOf();
+  if (today === dateValue) return 'TODAY';
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (localDayStart(tomorrow).valueOf() === dateValue) return 'TOMORROW';
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }).format(date).toUpperCase();
+}
+function eventMarkup(event, compact = false) {
+  const location = event.location || (event.organizer?.displayName ? `With ${event.organizer.displayName}` : '');
+  return `<div class="planner-event${compact ? ' compact' : ''}"><span class="planner-event-time">${htmlEscape(formatTime(event))}</span><div class="planner-event-copy"><strong>${htmlEscape(event.summary || 'Busy')}</strong>${location && !compact ? `<span>${htmlEscape(location)}</span>` : ''}</div></div>`;
+}
+function renderWeek(events, range) {
+  const eventsByDay = new Map();
+  for (const event of events) {
+    const eventDate = formatEventDate(event);
+    const eventEnd = event.end?.dateTime ? new Date(event.end.dateTime) : event.end?.date ? new Date(`${event.end.date}T00:00:00`) : eventDate;
+    const visibleDate = eventDate < range.start && eventEnd > range.start ? range.start : eventDate;
+    const key = dateKey(visibleDate);
+    if (!eventsByDay.has(key)) eventsByDay.set(key, []);
+    eventsByDay.get(key).push(event);
+  }
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(range.start); date.setDate(date.getDate() + index);
+    const items = eventsByDay.get(dateKey(date)) || [];
+    return `<section class="week-day"><header><strong>${htmlEscape(formatDayHeading(date))}</strong><span>${htmlEscape(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date))}</span></header><div class="week-day-events">${items.length ? items.map((event) => eventMarkup(event)).join('') : '<span class="no-day-events">No plans</span>'}</div></section>`;
+  }).join('');
+  return `<div class="week-planner">${days}</div>`;
+}
+function renderMonth(events, range) {
+  const weekdayHeaders = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map((day) => `<span class="month-weekday">${day}</span>`).join('');
+  const month = calendarCursor.getMonth();
+  const todayKey = dateKey(new Date());
+  const days = [];
+  for (let date = new Date(range.start); date < range.end; date.setDate(date.getDate() + 1)) {
+    const day = new Date(date);
+    const dayEvents = events.filter((event) => dateKey(formatEventDate(event)) === dateKey(day));
+    const previews = dayEvents.slice(0, 2).map((event) => eventMarkup(event, true)).join('');
+    const more = dayEvents.length > 2 ? `<span class="month-more">+${dayEvents.length - 2} more</span>` : '';
+    const classes = ['month-day', day.getMonth() !== month ? 'outside-month' : '', dateKey(day) === todayKey ? 'is-today' : ''].filter(Boolean).join(' ');
+    const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
+    days.push(`<button type="button" class="${classes} focusable" data-date="${dateKey(day)}" aria-label="${htmlEscape(dayLabel)}: ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}. Press OK for this week"><span class="month-date-number">${day.getDate()}</span><span class="month-day-events">${previews}${more}</span></button>`);
+  }
+  return `<div class="month-planner"><div class="month-weekdays">${weekdayHeaders}</div><div class="month-grid">${days.join('')}</div></div>`;
+}
+function updatePlannerToolbar() {
+  document.querySelectorAll('.view-button').forEach((button) => {
+    const active = button.dataset.view === calendarView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  const period = $('#planner-period');
+  if (calendarView === 'week') {
+    const { start, end } = calendarRange();
+    const last = new Date(end); last.setDate(last.getDate() - 1);
+    const left = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(start);
+    const right = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(last);
+    period.textContent = `${left} – ${right}`.toUpperCase();
+    $('#planner-prev').setAttribute('aria-label', 'Previous week');
+    $('#planner-next').setAttribute('aria-label', 'Next week');
+  } else {
+    period.textContent = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(calendarCursor).toUpperCase();
+    $('#planner-prev').setAttribute('aria-label', 'Previous month');
+    $('#planner-next').setAttribute('aria-label', 'Next month');
+  }
 }
 function renderEvents(events) {
-  const list = $('#event-list');
-  const now = new Date();
-  const upcoming = events.filter((event) => {
-    if (event.status === 'cancelled') return false;
-    const end = event.end?.dateTime ? new Date(event.end.dateTime) : event.end?.date ? new Date(`${event.end.date}T00:00:00`) : null;
-    return !end || end > now;
-  });
-  if (!upcoming.length) {
-    list.innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>No upcoming events</strong><span>Nothing is scheduled on this calendar over the next 14 days.</span></div>';
-    return;
-  }
-  list.innerHTML = upcoming.map((event) => `<div class="event-item"><div class="event-time"><span class="event-day">${htmlEscape(formatEventDay(event))}</span><strong>${htmlEscape(formatTime(event))}</strong></div><div class="event-rule"></div><div class="event-details"><h3>${htmlEscape(event.summary || 'Busy')}</h3><p>${htmlEscape(event.location || (event.organizer?.displayName ? `With ${event.organizer.displayName}` : ''))}</p></div></div>`).join('');
+  const view = $('#calendar-view');
+  const range = calendarRange();
+  const visibleEvents = events.filter((event) => event.status !== 'cancelled');
+  view.innerHTML = calendarView === 'week' ? renderWeek(visibleEvents, range) : renderMonth(visibleEvents, range);
+  updatePlannerToolbar();
 }
 function renderTasks(tasks) {
   const list = $('#task-list');
@@ -185,15 +258,14 @@ async function loadCalendars() {
   const data = await googleApi('calendar/v3/users/me/calendarList?maxResults=250');
   calendars = data.items || [];
   replaceOptions($('#calendar-select'), calendars, localStorage.getItem(STORE.calendar), 'No calendars found');
-  if (!calendars.length) { $('#event-list').innerHTML = '<div class="empty-state"><strong>No readable calendars found</strong><span>Check calendar sharing in your Google account.</span></div>'; return; }
+  if (!calendars.length) { $('#calendar-view').innerHTML = '<div class="empty-state"><strong>No readable calendars found</strong><span>Check calendar sharing in your Google account.</span></div>'; return; }
   localStorage.setItem(STORE.calendar, $('#calendar-select').value);
   await loadEvents();
 }
 async function loadEvents() {
   const calendarId = $('#calendar-select').value;
   if (!calendarId || !getToken()) return;
-  const start = new Date();
-  const end = new Date(start); end.setDate(end.getDate() + 14);
+  const { start, end } = calendarRange();
   const params = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500' });
   const data = await googleApi(`calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params}`);
   renderEvents(data.items || []);
@@ -333,6 +405,39 @@ $('#calendar-select').addEventListener('change', async (event) => {
   localStorage.setItem(STORE.calendar, event.target.value);
   try { await loadEvents(); } catch (error) { showToast(error.message); }
 });
+document.querySelectorAll('.view-button').forEach((button) => button.addEventListener('click', async () => {
+  calendarView = button.dataset.view;
+  localStorage.setItem('hearth.calendar.view', calendarView);
+  updatePlannerToolbar();
+  try { await loadEvents(); } catch (error) { showToast(error.message); }
+}));
+$('#planner-prev').addEventListener('click', async () => {
+  if (calendarView === 'week') calendarCursor.setDate(calendarCursor.getDate() - 7);
+  else calendarCursor.setMonth(calendarCursor.getMonth() - 1, 1);
+  updatePlannerToolbar();
+  try { await loadEvents(); } catch (error) { showToast(error.message); }
+});
+$('#planner-next').addEventListener('click', async () => {
+  if (calendarView === 'week') calendarCursor.setDate(calendarCursor.getDate() + 7);
+  else calendarCursor.setMonth(calendarCursor.getMonth() + 1, 1);
+  updatePlannerToolbar();
+  try { await loadEvents(); } catch (error) { showToast(error.message); }
+});
+$('#planner-today').addEventListener('click', async () => {
+  calendarCursor = new Date();
+  updatePlannerToolbar();
+  try { await loadEvents(); } catch (error) { showToast(error.message); }
+});
+$('#calendar-view').addEventListener('click', async (event) => {
+  const dayButton = event.target.closest('.month-day');
+  if (!dayButton) return;
+  const [year, month, day] = dayButton.dataset.date.split('-').map(Number);
+  calendarCursor = new Date(year, month - 1, day);
+  calendarView = 'week';
+  localStorage.setItem('hearth.calendar.view', calendarView);
+  updatePlannerToolbar();
+  try { await loadEvents(); } catch (error) { showToast(error.message); }
+});
 $('#tasklist-select').addEventListener('change', async (event) => {
   localStorage.setItem(STORE.tasklist, event.target.value);
   try { await loadTasks(); } catch (error) { showToast(error.message); }
@@ -363,7 +468,7 @@ $('#disconnect-button').addEventListener('click', () => {
   localStorage.removeItem(STORE.calendar);
   localStorage.removeItem(STORE.tasklist);
   updateGoogleControls();
-  $('#event-list').innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar’s next 14 days will show here.</span></div>';
+  $('#calendar-view').innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar events will show here.</span></div>';
   $('#task-list').innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>Your tasks, at a glance</strong><span>Connect Google to load a task list.</span></div>';
   $('#calendar-select').innerHTML = '<option>Connect Google to choose</option>';
   $('#tasklist-select').innerHTML = '<option>Connect Google to choose</option>';
@@ -372,6 +477,7 @@ $('#disconnect-button').addEventListener('click', () => {
 });
 
 updateGoogleControls();
+updatePlannerToolbar();
 refreshAll({ automatic: true });
 if (tokenIsValid()) loadGoogleData().catch((error) => showToast(error.message));
 setInterval(() => refreshAll({ automatic: true }), REFRESH_MS);
@@ -384,7 +490,7 @@ document.addEventListener('keydown', (event) => {
   const current = document.activeElement;
   // Let the D-pad operate the native calendar/task pickers while one is open.
   if (current.tagName === 'SELECT') return;
-  if ((current.id === 'event-list' || current.id === 'task-list') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+  if ((current.id === 'calendar-view' || current.id === 'task-list') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
     const previous = current.scrollTop;
     const distance = Math.max(120, Math.floor(current.clientHeight * 0.72));
     current.scrollTop += event.key === 'ArrowDown' ? distance : -distance;

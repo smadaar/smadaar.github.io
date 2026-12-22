@@ -26,9 +26,16 @@
 
     <section class="dashboard" id="home" aria-label="Upcoming calendar events and tasks">
       <article class="card calendar-card" id="calendar">
-        <div class="card-heading"><div><span class="section-kicker">YOUR GOOGLE CALENDAR · NEXT 14 DAYS</span><h2>Upcoming events</h2></div><span class="calendar-icon" aria-hidden="true">▦</span></div>
+        <div class="card-heading"><div><span class="section-kicker">YOUR GOOGLE CALENDAR</span><h2>Planner</h2></div><span class="calendar-icon" aria-hidden="true">▦</span></div>
         <div class="control-row"><label class="sr-only" for="calendar-select">Choose a calendar</label><select id="calendar-select" class="data-select focusable" aria-label="Choose a calendar" disabled><option>Connect Google to choose</option></select><button class="connect-button focusable" id="google-connect" type="button">Connect Google</button></div>
-        <div class="event-list focusable" id="event-list" tabindex="0" aria-label="Upcoming events. Use up and down to scroll." aria-live="polite"><div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar’s events will show here.</span></div></div>
+        <div class="planner-toolbar">
+          <div class="calendar-modes" role="group" aria-label="Calendar view">
+            <button type="button" class="view-button focusable active" data-view="week" aria-pressed="true">Week</button>
+            <button type="button" class="view-button focusable" data-view="month" aria-pressed="false">Month</button>
+          </div>
+          <div class="planner-navigation"><button type="button" class="planner-arrow focusable" id="planner-prev" aria-label="Previous week">‹</button><span id="planner-period">THIS WEEK</span><button type="button" class="planner-arrow focusable" id="planner-next" aria-label="Next week">›</button><button type="button" class="planner-today focusable" id="planner-today">Today</button></div>
+        </div>
+        <div class="calendar-view event-list focusable" id="calendar-view" tabindex="0" aria-label="Calendar planner. Use up and down to scroll." aria-live="polite"><div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar events will show here.</span></div></div>
         <div class="card-bottom"><span class="small-note" id="calendar-status">Calendar data stays in this browser</span><a href="https://calendar.google.com" target="_blank" rel="noreferrer" class="text-link focusable">Open Google Calendar <span>↗</span></a></div>
       </article>
 

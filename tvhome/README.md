@@ -1,8 +1,10 @@
 # Hearth TV dashboard
 
-Static, remote-friendly dashboard for Google Calendar, Google Tasks, BBC News headlines, and weather for CW12 4QF.
+Static, remote-friendly dashboard for Google Calendar, Google Tasks, and weather for CW12 4QF.
 
 The background uses a random wide photo from Lorem Picsum on each page load, with a dark overlay behind the text. Its photo endpoint works without an API key; the underlying photos are CC0. [Lorem Picsum](https://picsum.photos/)
+
+After five minutes without keyboard, remote, touch, or pointer input, the dashboard enters an idle screensaver with a large clock and a darkened photo. The image changes every five minutes. Press any remote key or tap/click to return.
 
 ## Enable Google Calendar and Tasks
 
@@ -16,6 +18,6 @@ The page does not contain a client secret. It saves the public client ID, access
 
 ## Refresh behavior
 
-Weather and BBC News load when the page opens, on the **Refresh** button, and every 15 minutes. Calendar and task lists refresh on the same cadence while the Google token remains valid. After it expires, choose **Connect Google** to authorize a fresh token.
+The selected Google calendar takes two thirds of the dashboard width; Google Tasks takes the remaining third. The calendar shows every event in the next 14 days. The task panel shows every task in the selected list, including completed tasks. Weather loads when the page opens, on the **Refresh** button, and every 15 minutes. Calendar and tasks refresh on the same cadence while the Google token remains valid. Use the D-pad up/down while either list is focused to scroll. After the Google token expires, choose **Connect Google** to authorize a fresh token.
 
-BBC headline data is fetched from the BBC RSS feed through RSS2JSON because the feed does not allow direct browser cross-origin reads. Headlines link back to BBC News. Weather coordinates are looked up from the UK postcode on first load and cached in this browser; weather data is provided by Open-Meteo.
+Weather coordinates are looked up from the UK postcode on first load and cached in this browser; weather data is provided by Open-Meteo.

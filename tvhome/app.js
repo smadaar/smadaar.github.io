@@ -1,12 +1,16 @@
 const $ = (selector) => document.querySelector(selector);
 const STORE = { clientId: 'hearth.google.clientId', token: 'hearth.google.accessToken', expiry: 'hearth.google.expiresAt', calendar: 'hearth.google.calendarId', tasklist: 'hearth.google.taskListId', location: 'hearth.weather.coordinates' };
 const SCOPES = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly';
-const BBC_FEED = 'https://feeds.bbci.co.uk/news/rss.xml';
 const REFRESH_MS = 15 * 60 * 1000;
+const IDLE_AFTER_MS = 5 * 60 * 1000;
+const SLIDESHOW_MS = 5 * 60 * 1000;
 let calendars = [];
 let taskLists = [];
 let tokenClient;
-let lastUpdated = { news: null, weather: null };
+let lastUpdated = { weather: null };
+let idleTimeout;
+let slideshowInterval;
+let savedFocus;
 
 function updateDateTime() {
   const now = new Date();
@@ -15,6 +19,62 @@ function updateDateTime() {
 }
 updateDateTime();
 setInterval(updateDateTime, 30_000);
+
+function updateIdleClock() {
+  const now = new Date();
+  $('#idle-clock').textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(now);
+  $('#idle-date').textContent = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(now).toUpperCase();
+}
+function changeScreensaverPhoto() {
+  document.documentElement.style.setProperty('--screensaver-photo', `url("https://picsum.photos/1920/1080?random=${Date.now()}")`);
+}
+function enterIdleMode() {
+  if (document.hidden || $('#settings-dialog').open) { resetIdleTimer(); return; }
+  const main = document.querySelector('main.screen');
+  savedFocus = main.contains(document.activeElement) ? document.activeElement : null;
+  main.inert = true;
+  updateIdleClock();
+  changeScreensaverPhoto();
+  $('#idle-screen').classList.add('active');
+  $('#idle-screen').setAttribute('aria-hidden', 'false');
+  slideshowInterval = setInterval(changeScreensaverPhoto, SLIDESHOW_MS);
+}
+function leaveIdleMode() {
+  if (!$('#idle-screen').classList.contains('active')) return;
+  clearInterval(slideshowInterval);
+  $('#idle-screen').classList.remove('active');
+  $('#idle-screen').setAttribute('aria-hidden', 'true');
+  document.querySelector('main.screen').inert = false;
+  if (savedFocus?.isConnected && !savedFocus.disabled) savedFocus.focus();
+  savedFocus = null;
+}
+function resetIdleTimer() {
+  clearTimeout(idleTimeout);
+  if (!document.hidden && !$('#settings-dialog').open && !$('#idle-screen').classList.contains('active')) {
+    idleTimeout = setTimeout(enterIdleMode, IDLE_AFTER_MS);
+  }
+}
+function handleIdleInput(event) {
+  const idle = $('#idle-screen').classList.contains('active');
+  if (idle) {
+    if (event.type === 'keydown' || event.type === 'pointerdown' || event.type === 'touchstart') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      leaveIdleMode();
+      resetIdleTimer();
+    }
+    return;
+  }
+  resetIdleTimer();
+}
+window.addEventListener('keydown', handleIdleInput, true);
+window.addEventListener('pointerdown', handleIdleInput, true);
+window.addEventListener('pointermove', handleIdleInput, { passive: true });
+window.addEventListener('touchstart', handleIdleInput, { passive: false, capture: true });
+document.addEventListener('visibilitychange', resetIdleTimer);
+updateIdleClock();
+setInterval(updateIdleClock, 30_000);
+resetIdleTimer();
 
 // Random wide photo on each page load, with a strong overlay to keep TV text legible.
 document.documentElement.style.setProperty('--ambient-photo', `url("https://picsum.photos/1920/1080?random=${Date.now()}")`);
@@ -85,26 +145,40 @@ function formatTime(event) {
   if (event.start.date) return 'ALL DAY';
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(event.start.dateTime));
 }
+function formatEventDay(event) {
+  const eventDate = event.start.date ? new Date(`${event.start.date}T00:00:00`) : new Date(event.start.dateTime);
+  const date = new Date(eventDate); date.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (date.valueOf() === today.valueOf()) return 'TODAY';
+  if (date.valueOf() === tomorrow.valueOf()) return 'TOMORROW';
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(eventDate).toUpperCase();
+}
 function renderEvents(events) {
   const list = $('#event-list');
   const now = new Date();
-  const upcoming = events.filter((event) => event.status !== 'cancelled' && (!event.end?.dateTime || new Date(event.end.dateTime) > now));
+  const upcoming = events.filter((event) => {
+    if (event.status === 'cancelled') return false;
+    const end = event.end?.dateTime ? new Date(event.end.dateTime) : event.end?.date ? new Date(`${event.end.date}T00:00:00`) : null;
+    return !end || end > now;
+  });
   if (!upcoming.length) {
-    list.innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>No more plans today</strong><span>Nothing else is scheduled on this calendar.</span></div>';
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>No upcoming events</strong><span>Nothing is scheduled on this calendar over the next 14 days.</span></div>';
     return;
   }
-  list.innerHTML = upcoming.slice(0, 5).map((event) => `<div class="event-item"><div class="event-time"><strong>${htmlEscape(formatTime(event))}</strong></div><div class="event-rule"></div><div class="event-details"><h3>${htmlEscape(event.summary || 'Busy')}</h3><p>${htmlEscape(event.location || (event.organizer?.displayName ? `With ${event.organizer.displayName}` : ''))}</p></div></div>`).join('');
+  list.innerHTML = upcoming.map((event) => `<div class="event-item"><div class="event-time"><span class="event-day">${htmlEscape(formatEventDay(event))}</span><strong>${htmlEscape(formatTime(event))}</strong></div><div class="event-rule"></div><div class="event-details"><h3>${htmlEscape(event.summary || 'Busy')}</h3><p>${htmlEscape(event.location || (event.organizer?.displayName ? `With ${event.organizer.displayName}` : ''))}</p></div></div>`).join('');
 }
 function renderTasks(tasks) {
   const list = $('#task-list');
-  const openTasks = tasks.filter((task) => task.status !== 'completed' && !task.deleted);
-  if (!openTasks.length) {
-    list.innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>All caught up</strong><span>No open tasks in this list.</span></div>';
+  const visibleTasks = tasks.filter((task) => !task.deleted);
+  if (!visibleTasks.length) {
+    list.innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>No tasks in this list</strong><span>Add tasks in Google Tasks and refresh to see them here.</span></div>';
     return;
   }
-  list.innerHTML = openTasks.slice(0, 7).map((task) => {
+  list.innerHTML = visibleTasks.map((task) => {
     const due = task.due ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(task.due)) : '';
-    return `<div class="task-item"><span class="task-check" aria-hidden="true"></span><div class="task-copy"><strong>${htmlEscape(task.title || 'Untitled task')}</strong>${due ? `<span>Due ${htmlEscape(due)}</span>` : ''}</div></div>`;
+    const completed = task.status === 'completed';
+    return `<div class="task-item${completed ? ' completed' : ''}"><span class="task-check" aria-hidden="true">${completed ? '✓' : ''}</span><div class="task-copy"><strong>${htmlEscape(task.title || 'Untitled task')}</strong>${due ? `<span>Due ${htmlEscape(due)}</span>` : ''}</div></div>`;
   }).join('');
 }
 
@@ -119,13 +193,13 @@ async function loadCalendars() {
 async function loadEvents() {
   const calendarId = $('#calendar-select').value;
   if (!calendarId || !getToken()) return;
-  const start = new Date(); start.setHours(0, 0, 0, 0);
-  const end = new Date(start); end.setDate(end.getDate() + 1);
-  const params = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '25' });
+  const start = new Date();
+  const end = new Date(start); end.setDate(end.getDate() + 14);
+  const params = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500' });
   const data = await googleApi(`calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params}`);
   renderEvents(data.items || []);
   const chosen = calendars.find((calendar) => calendar.id === calendarId);
-  setStatus('#calendar-status', chosen?.summary || 'Calendar updated');
+  setStatus('#calendar-status', `${chosen?.summary || 'Calendar'} · ↑ ↓ scroll`);
 }
 async function loadTaskLists() {
   const data = await googleApi('tasks/v1/users/@me/lists?maxResults=100');
@@ -138,9 +212,16 @@ async function loadTaskLists() {
 async function loadTasks() {
   const listId = $('#tasklist-select').value;
   if (!listId || !getToken()) return;
-  const params = new URLSearchParams({ maxResults: '100', showCompleted: 'false', showHidden: 'false' });
-  const data = await googleApi(`tasks/v1/lists/${encodeURIComponent(listId)}/tasks?${params}`);
-  renderTasks(data.items || []);
+  const tasks = [];
+  let pageToken = '';
+  do {
+    const params = new URLSearchParams({ maxResults: '100', showCompleted: 'true', showHidden: 'true' });
+    if (pageToken) params.set('pageToken', pageToken);
+    const data = await googleApi(`tasks/v1/lists/${encodeURIComponent(listId)}/tasks?${params}`);
+    tasks.push(...(data.items || []));
+    pageToken = data.nextPageToken || '';
+  } while (pageToken);
+  renderTasks(tasks);
   const chosen = taskLists.find((list) => list.id === listId);
   setStatus('#task-status', chosen?.title || 'Google Tasks');
 }
@@ -192,32 +273,6 @@ async function loadGoogleData() {
   if (failures.length) throw new Error(failures.join(' '));
 }
 
-function relativeTime(date) {
-  const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000));
-  if (minutes < 1) return 'JUST NOW';
-  if (minutes < 60) return `${minutes} MIN AGO`;
-  return `${Math.floor(minutes / 60)} HR AGO`;
-}
-async function loadNews() {
-  const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_FEED)}`;
-  const response = await fetch(proxyUrl, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`News feed returned ${response.status}`);
-  const data = await response.json();
-  if (data.status !== 'ok') throw new Error(data.message || 'BBC feed is temporarily unavailable.');
-  const stories = (data.items || []).slice(0, 4);
-  $('#news-list').innerHTML = stories.length ? stories.map((story) => {
-    let url = 'https://www.bbc.co.uk/news';
-    try {
-      const parsed = new URL(story.link);
-      if (parsed.protocol === 'https:' && /^(www\.)?bbc\.(co\.uk|com)$/i.test(parsed.hostname)) url = parsed.href;
-    } catch { /* Use the BBC News landing page for invalid feed links. */ }
-    const published = story.pubDate ? new Date(story.pubDate) : null;
-    return `<a class="news-item focusable" href="${htmlEscape(url)}" target="_blank" rel="noreferrer"><span class="news-bullet"></span><span class="news-copy"><strong>${htmlEscape(story.title || 'BBC News story')}</strong><span>${published && !Number.isNaN(published.valueOf()) ? relativeTime(published) : 'BBC NEWS'}</span></span><span class="news-arrow">↗</span></a>`;
-  }).join('') : '<div class="empty-state"><strong>No headlines available</strong><span>Try refreshing in a few minutes.</span></div>';
-  lastUpdated.news = new Date();
-  setStatus('#news-status', `BBC top stories · ${relativeTime(lastUpdated.news)}`);
-}
-
 async function getCoordinates() {
   const cached = localStorage.getItem(STORE.location);
   if (cached) { try { return JSON.parse(cached); } catch { localStorage.removeItem(STORE.location); } }
@@ -256,7 +311,7 @@ async function loadWeather() {
 async function refreshAll({ automatic = false } = {}) {
   const button = $('#refresh-button');
   if (!automatic) setBusy(button, true);
-  const results = await Promise.allSettled([loadNews(), loadWeather()]);
+  const results = await Promise.allSettled([loadWeather()]);
   const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason.message);
   if (getToken()) {
     try { await loadGoogleData(); } catch (error) {
@@ -290,6 +345,7 @@ $('#settings-button').addEventListener('click', () => {
   $('#settings-feedback').textContent = '';
   $('#settings-dialog').showModal();
 });
+$('#settings-dialog').addEventListener('close', resetIdleTimer);
 $('#save-settings').addEventListener('click', () => {
   const clientId = $('#client-id-input').value.trim();
   if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
@@ -308,7 +364,7 @@ $('#disconnect-button').addEventListener('click', () => {
   localStorage.removeItem(STORE.calendar);
   localStorage.removeItem(STORE.tasklist);
   updateGoogleControls();
-  $('#event-list').innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar’s events will show here.</span></div>';
+  $('#event-list').innerHTML = '<div class="empty-state"><span class="empty-icon">◷</span><strong>Connect your calendar</strong><span>Your selected calendar’s next 14 days will show here.</span></div>';
   $('#task-list').innerHTML = '<div class="empty-state"><span class="empty-icon">✓</span><strong>Your tasks, at a glance</strong><span>Connect Google to load a task list.</span></div>';
   $('#calendar-select').innerHTML = '<option>Connect Google to choose</option>';
   $('#tasklist-select').innerHTML = '<option>Connect Google to choose</option>';
@@ -329,6 +385,12 @@ document.addEventListener('keydown', (event) => {
   const current = document.activeElement;
   // Let the D-pad operate the native calendar/task pickers while one is open.
   if (current.tagName === 'SELECT') return;
+  if ((current.id === 'event-list' || current.id === 'task-list') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    const previous = current.scrollTop;
+    const distance = Math.max(120, Math.floor(current.clientHeight * 0.72));
+    current.scrollTop += event.key === 'ArrowDown' ? distance : -distance;
+    if (current.scrollTop !== previous) { event.preventDefault(); return; }
+  }
   const dialog = $('#settings-dialog');
   const scope = dialog.open ? dialog : document;
   const items = [...scope.querySelectorAll('.focusable')].filter((item) => item.getClientRects().length > 0 && !item.disabled);

@@ -185,6 +185,28 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;bac
 .planner-event-copy span{font-size:11px}
 @media(max-width:1000px){.calendar-card{height:min(65vh,620px);min-height:500px}.tasks-card{height:min(55vh,520px);min-height:420px}.week-planner{grid-auto-rows:minmax(155px,auto)}.week-day{min-height:155px;padding:8px}}
 @media(max-width:650px){.calendar-card,.tasks-card{height:auto;min-height:350px}.week-planner{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(140px,auto)}.week-day{min-height:140px}.week-day>header strong{font-size:12px}.week-day>header span{font-size:11px}.planner-event-time{width:53px;font-size:11px}.planner-event-copy strong{font-size:12px}.planner-event-copy span{font-size:10px}}
+
+.screen{width:min(calc(100% - 64px),1848px);max-width:1848px;padding:9px 0 7px}
+.topbar{height:54px;gap:30px}
+.brand{font-size:24px;gap:9px}
+.brand-mark{width:26px;height:26px}
+.nav-link{padding:14px 0;font-size:16px}
+.top-right{gap:12px}
+.compact-weather{padding:4px 8px;gap:7px}
+.compact-weather .weather-icon{width:31px;height:31px}
+.compact-weather strong{font-size:17px}
+.compact-weather div span{font-size:9px}
+.date-block span{font-size:9px;letter-spacing:.9px}
+.date-block strong{font-size:22px}
+.refresh-button{min-height:36px;padding:7px 11px;font-size:10px}
+.icon-button{width:34px;height:34px}
+.dashboard{margin-top:6px;gap:12px}
+.calendar-card{height:calc(100vh - 112px);min-height:520px}
+.tasks-card{height:calc(100vh - 230px);min-height:440px}
+.footer{padding-top:7px;font-size:11px}
+.remote-hint{font-size:9px}
+@media(max-width:1000px){.screen{width:calc(100% - 40px);padding-top:7px}.topbar{height:50px;gap:18px}.top-nav{gap:15px}.top-right{gap:9px}.calendar-card{height:58vh;min-height:440px}.tasks-card{height:44vh;min-height:360px}}
+@media(max-width:650px){.screen{width:calc(100% - 28px);padding-top:7px}.topbar{height:auto;min-height:48px}.nav-link{padding:8px 0;font-size:13px}.calendar-card,.tasks-card{height:auto;min-height:350px}.footer{padding-top:7px}}
 .week-day{padding-top:6px;padding-bottom:6px}
 .week-day>header strong{font-size:15px}
 .planner-event-time{font-size:15px}

@@ -26,7 +26,6 @@
 
     <section class="dashboard" id="home" aria-label="Upcoming calendar events and tasks">
       <article class="card calendar-card" id="calendar">
-        <div class="card-heading"><div><span class="section-kicker">YOUR GOOGLE CALENDAR</span><h2>Planner</h2></div><span class="calendar-icon" aria-hidden="true">▦</span></div>
         <div class="control-row"><label class="sr-only" for="calendar-select">Choose a calendar</label><select id="calendar-select" class="data-select focusable" aria-label="Choose a calendar" disabled><option>Connect Google to choose</option></select><button class="connect-button focusable" id="google-connect" type="button">Connect Google</button></div>
         <div class="planner-toolbar">
           <div class="calendar-modes" role="group" aria-label="Calendar view">
@@ -40,7 +39,6 @@
       </article>
 
       <article class="card tasks-card" id="tasks">
-        <div class="card-heading"><div><span class="section-kicker">GOOGLE TASKS</span><h2>Your task list</h2></div><span class="task-icon" aria-hidden="true">✓</span></div>
         <div class="control-row"><label class="sr-only" for="tasklist-select">Choose a task list</label><select id="tasklist-select" class="data-select focusable" aria-label="Choose a task list" disabled><option>Connect Google to choose</option></select></div>
         <div class="task-list focusable" id="task-list" tabindex="0" aria-label="Tasks in the selected list. Use up and down to scroll." aria-live="polite"><div class="empty-state"><span class="empty-icon">✓</span><strong>Your tasks, at a glance</strong><span>Connect Google to load a task list.</span></div></div>
         <div class="card-bottom"><span class="small-note" id="task-status">Read-only view</span><a href="https://tasks.google.com" target="_blank" rel="noreferrer" class="text-link focusable">Open Google Tasks <span>↗</span></a></div>

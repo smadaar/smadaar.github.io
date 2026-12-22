@@ -144,7 +144,7 @@ function replaceOptions(select, items, selectedId, placeholder) {
 }
 
 function formatTime(event) {
-  if (event.start.date) return 'ALL DAY';
+  if (event.start.date) return 'DAY';
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(event.start.dateTime));
 }
 function localDayStart(date) { const result = new Date(date); result.setHours(0, 0, 0, 0); return result; }

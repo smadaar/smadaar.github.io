@@ -154,8 +154,8 @@ function dateKey(date) {
 function calendarRange() {
   if (calendarView === 'week') {
     const start = localDayStart(calendarCursor);
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    const end = new Date(start); end.setDate(end.getDate() + 7);
+    start.setDate(start.getDate() - 1);
+    const end = new Date(start); end.setDate(end.getDate() + 8);
     return { start, end };
   }
   const first = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
@@ -182,11 +182,13 @@ function renderWeek(events, range) {
     if (!eventsByDay.has(key)) eventsByDay.set(key, []);
     eventsByDay.get(key).push(event);
   }
-  const days = Array.from({ length: 7 }, (_, index) => {
+  const days = Array.from({ length: 8 }, (_, index) => {
     const date = new Date(range.start); date.setDate(date.getDate() + index);
     const items = eventsByDay.get(dateKey(date)) || [];
     const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(date).toUpperCase();
-    return `<section class="week-day"><header><strong>${htmlEscape(weekday)}</strong><span>${htmlEscape(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date))}</span></header><div class="week-day-events">${items.length ? items.map((event) => eventMarkup(event)).join('') : '<span class="no-day-events">No plans</span>'}</div></section>`;
+    const todayClass = dateKey(date) === dateKey(new Date()) ? ' is-today' : '';
+    const todayBadge = todayClass ? '<small class="today-badge">TODAY</small>' : '';
+    return `<section class="week-day${todayClass}"><header><strong>${htmlEscape(weekday)}</strong><span>${htmlEscape(new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date))}</span>${todayBadge}</header><div class="week-day-events">${items.length ? items.map((event) => eventMarkup(event)).join('') : '<span class="no-day-events">No plans</span>'}</div></section>`;
   }).join('');
   return `<div class="week-planner">${days}</div>`;
 }
